@@ -36,6 +36,11 @@ markmap:
   Value:   [ 15 ]      [ 42 ]      [ 99 ]      [  7 ]
   Formula: Address(i) = Base_Address + (i * Element_Byte_Size)
   ```
+- **Address Computation Code**:
+  ```c
+  // [KEY IDEA] Direct byte offset indexing provides instant O(1) random memory access:
+  uintptr_t elem_addr = [hl]base_address + (i * element_byte_size)[/hl];
+  ```
 #### Dynamic Array Growth & Resizing
 - Geometric progression growth factor (Java `ArrayList` uses $1.5\times$; Python `list` & C++ `vector` use $2.0\times$)
 - Single insert worst-case $\mathcal{O}(N)$ on resize (allocate new contiguous buffer + copy elements)
@@ -88,6 +93,11 @@ markmap:
              │                               ▼
         [ 5: Rear ] <── [ 4: Active ] <── [ 3: Active ]
   Formula: Next_Index = (Current_Index + 1) % Capacity
+  ```
+- **Ring Buffer Pointer Advance Code**:
+  ```c
+  // [KEY IDEA] Modular wrap-around prevents pointer drift and bounds memory footprint:
+  int next_index = [hl](current_index + 1) % capacity[/hl];
   ```
 #### Stack vs Queue vs Deque Comparison
 - Core Behavioral Comparison:
@@ -154,6 +164,13 @@ markmap:
        [3: 40] [4: 30]
   Array: [ 90, 80, 70, 40, 30 ]
   ```
+- **Array Indexing Formulas**:
+  ```c
+  // [KEY IDEA] Complete binary tree zero-pointer array indexing math:
+  int left_child = [hl]2 * i + 1[/hl];
+  int right_child = [hl]2 * i + 2[/hl];
+  int parent = [hl](i - 1) / 2[/hl];
+  ```
 #### Heapify Construction Algorithms
 - Heap Construction Comparison:
   | Construction Method | Operational Algorithm | Time Complexity | Space Complexity |
@@ -215,6 +232,13 @@ markmap:
 - Partitions elements into disjoint subsets via $Find(u)$ (locates set root) and $Union(u, v)$ (merges two sets)
 #### Algorithmic Optimizations
 - **Path Compression**: During `find()`, flattens tree by pointing visited nodes directly to set root
+  ```c
+  // [KEY IDEA] Path compression collapses multi-level parent pointers directly to root:
+  int find(int i) {
+    if (parent[i] != i) [hl]parent[i] = find(parent[i])[/hl];
+    return parent[i];
+  }
+  ```
 - **Union by Rank / Size**: Always attaches smaller tree under root of larger tree to minimize height growth
 #### Inverse Ackermann Complexity
 - Combining Path Compression with Union by Rank achieves amortized $\mathcal{O}(\alpha(N))$ time per operation

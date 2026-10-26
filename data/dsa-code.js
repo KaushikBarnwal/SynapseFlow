@@ -105,11 +105,11 @@ markmap:
   public static int binarySearch(int[] arr, int target) {
     int low = 0, high = arr.length - 1;
     while (low <= high) {
-      // Avoid integer overflow bug: low + (high - low) / 2
-      int mid = low + ((high - low) >>> 1);
+      // [KEY IDEA] Unsigned right-shift prevents 32-bit signed integer overflow bug:
+      int mid = low + (([hl]high - low[/hl]) >>> 1);
       if (arr[mid] == target) return mid;
-      else if (arr[mid] < target) low = mid + 1;
-      else high = mid - 1;
+      else if ([hl]arr[mid] < target[/hl]) low = mid + 1;
+      else [hl]high = mid - 1[/hl];
     }
     return -1; // Target not found
   }
@@ -120,9 +120,10 @@ markmap:
   public static void reverse(int[] arr) {
     int left = 0, right = arr.length - 1;
     while (left < right) {
+      // [KEY IDEA] Inward two-pointer swap reverses array in-place with O(1) space:
       int temp = arr[left];
-      arr[left++] = arr[right];
-      arr[right--] = temp;
+      [hl]arr[left++] = arr[right][/hl];
+      [hl]arr[right--] = temp[/hl];
     }
   }
   \`\`\`
@@ -244,10 +245,11 @@ markmap:
   public static ListNode reverseList(ListNode head) {
     ListNode prev = null, curr = head;
     while (curr != null) {
+      // [KEY IDEA] Preserve next reference before reversing link to previous node:
       ListNode nextTemp = curr.next;
-      curr.next = prev; // Reverse link
-      prev = curr;
-      curr = nextTemp;
+      [hl]curr.next = prev[/hl];
+      [hl]prev = curr[/hl];
+      [hl]curr = nextTemp[/hl];
     }
     return prev; // New head
   }
@@ -257,9 +259,10 @@ markmap:
   public static boolean hasCycle(ListNode head) {
     ListNode slow = head, fast = head;
     while (fast != null && fast.next != null) {
-      slow = slow.next;
-      fast = fast.next.next;
-      if (slow == fast) return true; // Cycle detected
+      // [KEY IDEA] Fast runner advances 2x; pointer convergence mathematically proves a cycle:
+      slow = [hl]slow.next[/hl];
+      fast = [hl]fast.next.next[/hl];
+      if ([hl]slow == fast[/hl]) return true; // Cycle detected
     }
     return false;
   }
@@ -300,8 +303,9 @@ markmap:
 - **Delete Arbitrary Node Reference**: $\\mathcal{O}(1)$ Time | $\\mathcal{O}(1)$ Space
   \`\`\`java
   public static void removeNode(DoublyNode node) {
-    node.prev.next = node.next;
-    node.next.prev = node.prev;
+    // [KEY IDEA] O(1) node deletion by directly cross-wiring neighbor pointers:
+    [hl]node.prev.next = node.next[/hl];
+    [hl]node.next.prev = node.prev[/hl];
     node.prev = null;
     node.next = null; // Isolate node for GC
   }
@@ -365,9 +369,10 @@ markmap:
     java.util.Deque<Integer> stack = new java.util.ArrayDeque<>(); // Stores indices
 
     for (int i = 0; i < n; i++) {
-      while (!stack.isEmpty() && nums[i] > nums[stack.peek()]) {
-        int idx = stack.pop();
-        result[idx] = nums[i];
+      // [KEY IDEA] Pop smaller elements as new larger element resolves their Next Greater Element:
+      while (!stack.isEmpty() && [hl]nums[i] > nums[stack.peek()][/hl]) {
+        int idx = [hl]stack.pop()[/hl];
+        [hl]result[idx] = nums[i][/hl];
       }
       stack.push(i);
     }
@@ -411,7 +416,8 @@ markmap:
 
     public boolean enqueue(int val) {
       if (isFull()) return false;
-      rear = (rear + 1) % capacity; // Modular wrap-around
+      // [KEY IDEA] Modular wrap-around advances rear to index 0 without element shifting:
+      rear = [hl](rear + 1) % capacity[/hl];
       data[rear] = val;
       size++;
       return true;
@@ -420,7 +426,8 @@ markmap:
     public int dequeue() {
       if (isEmpty()) return -1;
       int removed = data[front];
-      front = (front + 1) % capacity; // Advance front pointer
+      // [KEY IDEA] Front pointer advances cyclically with zero memory movement overhead:
+      front = [hl](front + 1) % capacity[/hl];
       size--;
       return removed;
     }
@@ -567,10 +574,11 @@ markmap:
       if (root.right == null) return root.left;
 
       // Case 3: Two children -> find Inorder Successor (min in right subtree)
+      // [KEY IDEA] Inorder successor (leftmost in right subtree) maintains BST ordering invariant:
       TreeNode successor = root.right;
-      while (successor.left != null) successor = successor.left;
-      root.val = successor.val; // Overwrite value
-      root.right = deleteNode(root.right, successor.val); // Recursively delete successor
+      while ([hl]successor.left != null[/hl]) successor = successor.left;
+      [hl]root.val = successor.val[/hl]; // Overwrite value
+      [hl]root.right = deleteNode(root.right, successor.val)[/hl]; // Recursively delete successor
     }
     return root;
   }
@@ -653,7 +661,8 @@ markmap:
     if (root == null || root == p || root == q) return root;
     TreeNode left = lowestCommonAncestor(root.left, p, q);
     TreeNode right = lowestCommonAncestor(root.right, p, q);
-    if (left != null && right != null) return root; // p and q diverge in subtrees
+    // [KEY IDEA] If p and q are found in opposite subtrees, current root is their lowest common ancestor:
+    if ([hl]left != null && right != null[/hl]) return [hl]root[/hl];
     return left != null ? left : right;
   }
   \`\`\`
@@ -697,12 +706,13 @@ markmap:
       return minVal;
     }
 
+    // [KEY IDEA] Sift-down restores min-heap invariant by swapping root with smallest child:
     private void siftDown(int i) {
       int smallest = i, left = 2 * i + 1, right = 2 * i + 2;
-      if (left < size && heap[left] < heap[smallest]) smallest = left;
-      if (right < size && heap[right] < heap[smallest]) smallest = right;
+      if (left < size && [hl]heap[left] < heap[smallest][/hl]) smallest = left;
+      if (right < size && [hl]heap[right] < heap[smallest][/hl]) smallest = right;
       if (smallest != i) {
-        swap(i, smallest);
+        [hl]swap(i, smallest)[/hl];
         siftDown(smallest);
       }
     }
@@ -738,9 +748,10 @@ markmap:
     java.util.PriorityQueue<Integer> minHeap = new java.util.PriorityQueue<>();
     for (int num : nums) {
       minHeap.offer(num);
-      if (minHeap.size() > k) minHeap.poll(); // Evict smallest beyond size K
+      // [KEY IDEA] Maintaining min-heap of size K guarantees root is the K-th largest element:
+      if ([hl]minHeap.size() > k[/hl]) [hl]minHeap.poll()[/hl];
     }
-    return minHeap.peek();
+    return [hl]minHeap.peek()[/hl];
   }
   \`\`\`
 - **Max-Heap Comparator in Java**:
@@ -1031,7 +1042,8 @@ markmap:
     // Find with Path Compression: O(alpha(N))
     public int find(int i) {
       if (parent[i] != i) {
-        parent[i] = find(parent[i]); // Path compression
+        // [KEY IDEA] Path compression collapses multi-level tree pointers directly to root:
+        [hl]parent[i] = find(parent[i])[/hl];
       }
       return parent[i];
     }
@@ -1039,12 +1051,13 @@ markmap:
     // Union by Rank: O(alpha(N))
     public boolean union(int i, int j) {
       int rootI = find(i), rootJ = find(j);
-      if (rootI == rootJ) return false; // Cycle detected!
+      if ([hl]rootI == rootJ[/hl]) return false; // Cycle detected!
 
-      if (rank[rootI] < rank[rootJ]) parent[rootI] = rootJ;
-      else if (rank[rootI] > rank[rootJ]) parent[rootJ] = rootI;
+      // [KEY IDEA] Union by rank attaches smaller tree under taller tree root to bound height:
+      if (rank[rootI] < rank[rootJ]) [hl]parent[rootI] = rootJ[/hl];
+      else if (rank[rootI] > rank[rootJ]) [hl]parent[rootJ] = rootI[/hl];
       else {
-        parent[rootJ] = rootI;
+        [hl]parent[rootJ] = rootI[/hl];
         rank[rootI]++;
       }
       count--;
@@ -1116,16 +1129,18 @@ markmap:
 
     // Point Update: Add delta to index i (0-indexed): O(log N)
     public void add(int i, int delta) {
-      for (int idx = i + 1; idx <= n; idx += (idx & -idx)) {
-        bit[idx] += delta;
+      // [KEY IDEA] Adding LSB cascades update upward to all covering parent intervals:
+      for (int idx = i + 1; idx <= n; [hl]idx += (idx & -idx)[/hl]) {
+        [hl]bit[idx] += delta[/hl];
       }
     }
 
     // Prefix Sum [0...i]: O(log N)
     public int query(int i) {
       int sum = 0;
-      for (int idx = i + 1; idx > 0; idx -= (idx & -idx)) {
-        sum += bit[idx];
+      // [KEY IDEA] Subtracting LSB traverses downward accumulating prefix sum in O(log N):
+      for (int idx = i + 1; idx > 0; [hl]idx -= (idx & -idx)[/hl]) {
+        [hl]sum += bit[idx][/hl];
       }
       return sum;
     }
