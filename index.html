@@ -143,9 +143,9 @@
       display: inline !important;
       line-height: inherit !important;
       margin: 0 !important;
-      padding: 1px 2px !important;
-      background: rgba(56, 189, 248, 0.09) !important;
-      border-radius: 3px !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
     }
 
     .code-crux-standalone {
@@ -160,13 +160,18 @@
     .code-hl-token {
       background: rgba(56, 189, 248, 0.22) !important;
       color: #38bdf8 !important;
-      border-bottom: 1.5px solid #38bdf8 !important;
-      border-radius: 3px !important;
-      padding: 1px 4px !important;
+      border: 1px solid rgba(56, 189, 248, 0.55) !important;
+      border-radius: 4px !important;
+      padding: 1px 5px !important;
       margin: 0 1px !important;
       font-weight: 700 !important;
       box-shadow: 0 0 10px rgba(56, 189, 248, 0.3) !important;
       display: inline !important;
+    }
+
+    .code-hl-token,
+    .code-hl-token * {
+      color: #38bdf8 !important;
     }
 
     .crux-tag {
@@ -2461,9 +2466,10 @@
         }
 
         // 1. Process Word/Token-level highlighting: [hl]target[/hl]
-        if (el.innerHTML.includes('[hl]')) {
-          el.innerHTML = el.innerHTML.replace(/\[hl\]([\s\S]*?)\[\/hl\]/g, '<span class="code-hl-token">$1</span>');
-        }
+        const hlRegex = /\[(?:<[^>]+>)*hl(?:<[^>]+>)*\]([\s\S]*?)\[(?:<[^>]+>)*\/(?:<[^>]+>)*hl(?:<[^>]+>)*\]/gi;
+        el.innerHTML = el.innerHTML.replace(hlRegex, '<span class="code-hl-token">$1</span>');
+        // Clean any remaining raw/unclosed [hl] or [/hl] artifacts
+        el.innerHTML = el.innerHTML.replace(/\[\/?hl\]/gi, '');
 
         // 2. Process [KEY IDEA] / [KEY CONCEPT] / [CORE LOGIC] / [KEY] / [CRUX] markers
         const keyIdeaRegex = /\[(KEY IDEA|KEY CONCEPT|CORE LOGIC|KEY TAKEAWAY|KEY|CRUX)\]/i;

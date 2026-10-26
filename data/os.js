@@ -34,8 +34,8 @@ markmap:
     // [KEY IDEA] Child process receives PID 0 from fork() and executes new binary image:
     [hl]execlp("/bin/ls", "ls", "-la", NULL)[/hl];
   } else if (pid > 0) {
-    // [KEY IDEA] Parent reaps child exit status via waitpid to prevent zombie process leaks:
     int status;
+    // [KEY IDEA] Parent reaps child exit status via waitpid to prevent zombie process leaks:
     [hl]waitpid(pid, &status, 0)[/hl];
   }
   \`\`\`
@@ -73,9 +73,9 @@ markmap:
   // Given 32-bit address space with 4KB pages (2^12 bytes offset):
   uint32_t virtual_addr = 0x00403ABC;
   // [KEY IDEA] Right shift by 12 bits extracts VPN; bitwise AND with 0xFFF extracts page offset:
-  uint32_t [hl]vpn = virtual_addr >> 12[/hl];       // Virtual Page Number
-  uint32_t [hl]offset = virtual_addr & 0xFFF[/hl];  // Byte offset within frame
-  uint32_t physical_addr = ([hl]page_table[vpn] << 12[/hl]) | offset;
+  [hl]uint32_t vpn = virtual_addr >> 12;[/hl]       // Virtual Page Number
+  [hl]uint32_t offset = virtual_addr & 0xFFF;[/hl]  // Byte offset within frame
+  [hl]uint32_t physical_addr = (page_table[vpn] << 12) | offset;[/hl]
   \`\`\`
 ### Translation Lookaside Buffer (TLB)
 - Hardware associative cache inside the CPU (MMU) storing recent page translations
