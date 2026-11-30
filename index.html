@@ -156,6 +156,72 @@
       border: none !important;
     }
 
+    /* ── Highlight.js Theme Override ──────────────────────────────────────
+       Replace amber/golden default tones with SynapseFlow's cyber palette.
+       Order matters: these must come AFTER any bundled hljs theme CSS.     */
+
+    /* Keywords: if, for, while, return, static, void, class, public… */
+    .hljs-keyword,
+    .hljs-selector-tag,
+    .hljs-tag {
+      color: #c084fc !important; /* soft violet */
+    }
+
+    /* Types & built-ins: uint32_t, pthread_mutex_t, int, String… */
+    .hljs-type,
+    .hljs-built_in,
+    .hljs-class,
+    .hljs-title.class_,
+    .hljs-title {
+      color: #67e8f9 !important; /* light cyan */
+    }
+
+    /* Numbers, hex values, booleans: 0x00403ABC, 0xFFF, 42, true… */
+    .hljs-number,
+    .hljs-literal {
+      color: #86efac !important; /* mint green */
+    }
+
+    /* Strings */
+    .hljs-string,
+    .hljs-regexp,
+    .hljs-template-literal {
+      color: #6ee7b7 !important; /* teal */
+    }
+
+    /* Function & method names */
+    .hljs-function,
+    .hljs-title.function_,
+    .hljs-name {
+      color: #93c5fd !important; /* soft blue */
+    }
+
+    /* Variables, params, attributes */
+    .hljs-variable,
+    .hljs-params,
+    .hljs-attr {
+      color: #e2e8f0 !important; /* near-white */
+    }
+
+    /* Operators, punctuation: keep default or muted */
+    .hljs-operator,
+    .hljs-punctuation {
+      color: #94a3b8 !important; /* slate */
+    }
+
+    /* Comments: already handled above, reinforce */
+    .hljs-comment,
+    .hljs-doctag {
+      color: #64748b !important; /* muted slate */
+      font-style: italic !important;
+    }
+
+    /* Decorators / meta */
+    .hljs-meta,
+    .hljs-meta .hljs-keyword {
+      color: #f9a8d4 !important; /* soft pink */
+    }
+
     /* Word/Token-Level Highlight: [hl]...[/hl] */
     .code-hl-token {
       background: rgba(56, 189, 248, 0.22) !important;
@@ -170,8 +236,11 @@
     }
 
     .code-hl-token,
-    .code-hl-token * {
+    .code-hl-token *,
+    .code-hl-token span,
+    .code-hl-token span[class] {
       color: #38bdf8 !important;
+      font-weight: 700 !important;
     }
 
     .crux-tag {
@@ -2459,15 +2528,23 @@
     function processCodeCruxHighlighting() {
       const codeBlocks = document.querySelectorAll('#mindmap-svg pre code, foreignObject pre code, .markmap-node pre code, pre code');
       codeBlocks.forEach((el) => {
-        if (el.dataset.cruxDone) return; // Prevent re-processing same element
-        el.dataset.cruxDone = 'true';
+        if (el.dataset.cruxDoneV3) return; // Prevent re-processing same element
+        el.dataset.cruxDoneV3 = 'true';
         if (window.hljs && !el.dataset.highlighted) {
           try { window.hljs.highlightElement(el); } catch (e) {}
         }
 
         // 1. Process Word/Token-level highlighting: [hl]target[/hl]
+        //    Strip hljs class names from inner spans so theme colors don't bleed into the bubble
         const hlRegex = /\[(?:<[^>]+>)*hl(?:<[^>]+>)*\]([\s\S]*?)\[(?:<[^>]+>)*\/(?:<[^>]+>)*hl(?:<[^>]+>)*\]/gi;
-        el.innerHTML = el.innerHTML.replace(hlRegex, '<span class="code-hl-token">$1</span>');
+        el.innerHTML = el.innerHTML.replace(hlRegex, (_, inner) => {
+          // Remove hljs-* class attributes so syntax theme colors don't override our token bubble
+          const cleaned = inner.replace(/<span\b([^>]*?)class="([^"]*?)"([^>]*?)>/gi, (tag, pre, cls, post) => {
+            const newCls = cls.split(/\s+/).filter(c => !c.startsWith('hljs')).join(' ');
+            return newCls ? `<span${pre}class="${newCls}"${post}>` : `<span${pre}${post}>`;
+          });
+          return `<span class="code-hl-token">${cleaned}</span>`;
+        });
         // Clean any remaining raw/unclosed [hl] or [/hl] artifacts
         el.innerHTML = el.innerHTML.replace(/\[\/?hl\]/gi, '');
 
