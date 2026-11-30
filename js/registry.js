@@ -489,5 +489,77 @@ window.SYNAPSE_REGISTRY = [
         </svg>`
       }
     ]
+  },
+  {
+    id: 'genai',
+    key: '7',
+    title: 'GenAI & Agentic AI',
+    chordTitle: 'GenAI, RAG & Agentic AI',
+    tooltip: 'GenAI & Agentic AI (Press 7)',
+    icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" stroke="#a855f7" fill="rgba(168,85,247,0.18)"/>
+      <circle cx="19" cy="19" r="2" stroke="#38bdf8"/>
+      <circle cx="5" cy="5" r="1.5" stroke="#ec4899"/>
+    </svg>`,
+    subjects: [
+      {
+        id: 'rag',
+        key: 'A',
+        name: 'RAG & Vector Search',
+        desc: 'Embeddings, Chunking & Rerank',
+        tooltip: 'RAG: Chunking, Vector DBs, Hybrid Search & Evals (Coming Soon)',
+        soon: true,
+        soonShort: 'RAG',
+        soonMessage: 'RAG & Vector Search Architecture module is coming soon!',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="10.5" cy="10.5" r="6" stroke="#38bdf8"/>
+          <path d="M20 20l-4.2-4.2" stroke="#38bdf8"/>
+          <path d="M8 10.5h5M10.5 8v5" stroke="#7dd3fc"/>
+        </svg>`
+      },
+      {
+        id: 'langchain',
+        key: 'B',
+        name: 'LangChain & LCEL',
+        desc: 'Runnables, Tools & Memory',
+        tooltip: 'LangChain: LCEL Pipes, Structured Output & Tools (Coming Soon)',
+        soon: true,
+        soonShort: 'LangChain',
+        soonMessage: 'LangChain & LCEL Architecture module is coming soon!',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="#22c55e"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="#4ade80"/>
+        </svg>`
+      },
+      {
+        id: 'langgraph',
+        key: 'C',
+        name: 'LangGraph & Agents',
+        desc: 'StateGraph, Cycles & HITL',
+        tooltip: 'LangGraph: Stateful Workflows, Checkpointing & Multi-Agent (Coming Soon)',
+        soon: true,
+        soonShort: 'LangGraph',
+        soonMessage: 'LangGraph & Stateful Agents module is coming soon!',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="6" r="2.5" stroke="#a855f7" fill="rgba(168,85,247,0.2)"/>
+          <circle cx="18" cy="6" r="2.5" stroke="#38bdf8" fill="rgba(56,189,248,0.2)"/>
+          <circle cx="12" cy="18" r="2.5" stroke="#22c55e" fill="rgba(34,197,94,0.2)"/>
+          <path d="M8.5 6h7M7 8.2l3.8 7.5M17 8.2l-3.8 7.5" stroke="#c084fc"/>
+        </svg>`
+      },
+      {
+        id: 'langsmith',
+        key: 'D',
+        name: 'LangSmith & LLMOps',
+        desc: 'Tracing, Evals & Datasets',
+        tooltip: 'LangSmith: Trace Trees, LLM-as-a-Judge & Monitoring (Coming Soon)',
+        soon: true,
+        soonShort: 'LangSmith',
+        soonMessage: 'LangSmith & LLMOps Observability module is coming soon!',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke="#f59e0b"/>
+        </svg>`
+      }
+    ]
   }
 ];
