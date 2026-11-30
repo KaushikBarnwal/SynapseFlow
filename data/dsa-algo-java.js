@@ -1,6 +1,6 @@
-// Auto-generated from subjects/dsa-algo-prep.md - 100% Offline Zero-CORS safe
+// Auto-generated from subjects/dsa-algo-java-prep.md - 100% Offline Zero-CORS safe
 window.SYNAPSE_DATA = window.SYNAPSE_DATA || {};
-window.SYNAPSE_DATA['dsa-algo'] = `---
+window.SYNAPSE_DATA['dsa-algo-java'] = `---
 markmap:
   colorFreezeLevel: 2
   initialExpandLevel: 2

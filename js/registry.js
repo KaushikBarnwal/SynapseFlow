@@ -239,9 +239,21 @@ window.SYNAPSE_REGISTRY = [
         id: 'dsa-algo',
         key: 'C',
         name: 'Algorithm Design',
-        desc: 'Two Pointers, DP & Graphs',
-        tooltip: 'Algorithm Design & Patterns in Java (Press 3 then C)',
-        hudLabel: 'Algorithm Design & Problem-Solving Patterns Roadmap (Java)',
+        desc: 'Python & Java Patterns',
+        tooltip: 'Algorithm Design & Patterns in Python / Java (Press 3 then C)',
+        defaultVariant: 'python',
+        variants: {
+          python: {
+            dataId: 'dsa-algo-python',
+            label: 'Python',
+            hudLabel: 'Algorithm Design & Problem-Solving Patterns Roadmap (Python)'
+          },
+          java: {
+            dataId: 'dsa-algo-java',
+            label: 'Java',
+            hudLabel: 'Algorithm Design & Problem-Solving Patterns Roadmap (Java)'
+          }
+        },
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="#facc15" fill="rgba(250,204,21,0.25)"/>
         </svg>`
