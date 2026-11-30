@@ -227,9 +227,80 @@
     } catch (e) {}
   }
 
+  // --- Language Variant Resolution & Switcher ---
+  const VARIANT_STORAGE_KEY = 'synapse_lang_variants_v1';
+
+  function loadVariantPrefs() {
+    try {
+      return JSON.parse(localStorage.getItem(VARIANT_STORAGE_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveVariantPref(subjectId, variantKey) {
+    try {
+      const prefs = loadVariantPrefs();
+      prefs[subjectId] = variantKey;
+      localStorage.setItem(VARIANT_STORAGE_KEY, JSON.stringify(prefs));
+    } catch (e) {}
+  }
+
+  function resolveSubjectTarget(subjectId) {
+    const sub = subjectById.get(subjectId);
+    if (!sub || !sub.variants) {
+      return {
+        dataId: subjectId,
+        hudLabel: (sub && sub.hudLabel) ? sub.hudLabel : subjectId,
+        variantKey: null,
+        variants: null
+      };
+    }
+    const prefs = loadVariantPrefs();
+    const chosenKey = (prefs[subjectId] && sub.variants[prefs[subjectId]])
+      ? prefs[subjectId]
+      : (sub.defaultVariant || Object.keys(sub.variants)[0]);
+    const variant = sub.variants[chosenKey];
+    return {
+      dataId: variant.dataId,
+      hudLabel: variant.hudLabel || sub.hudLabel || subjectId,
+      variantKey: chosenKey,
+      variants: sub.variants
+    };
+  }
+
+  function renderLangSwitcher(subjectId) {
+    const el = document.getElementById('lang-switcher');
+    if (!el) return;
+    const resolved = resolveSubjectTarget(subjectId);
+    if (!resolved.variants) {
+      el.classList.remove('visible');
+      el.innerHTML = '';
+      return;
+    }
+    const pillsHtml = Object.entries(resolved.variants).map(([key, v]) => {
+      const activeCls = key === resolved.variantKey ? ' active' : '';
+      return `<button class="lang-pill-btn${activeCls}" onclick="switchLanguageVariant('${key}')">${v.label}</button>`;
+    }).join('');
+    el.innerHTML = `${pillsHtml}<kbd class="lang-switcher-kbd" title="Press L to toggle language">L</kbd>`;
+    el.classList.add('visible');
+  }
+
+  function switchLanguageVariant(variantKey) {
+    const sub = subjectById.get(currentSubject);
+    if (!sub || !sub.variants || !sub.variants[variantKey]) return;
+    saveVariantPref(currentSubject, variantKey);
+    renderLangSwitcher(currentSubject);
+    loadSubject(currentSubject, currentDepth);
+  }
+
+  function getActiveDataId() {
+    return resolveSubjectTarget(currentSubject).dataId;
+  }
+
   function getSubjectRecallMap() {
     const store = loadRecallStore();
-    return store[currentSubject] || {};
+    return store[getActiveDataId()] || {};
   }
 
   function getNodePlainText(htmlStr) {
@@ -382,9 +453,10 @@
 
   function markCurrentPrompt(status) {
     if (!currentRecallPromptKey) return;
+    const dataId = getActiveDataId();
     const store = loadRecallStore();
-    store[currentSubject] = store[currentSubject] || {};
-    store[currentSubject][currentRecallPromptKey] = status;
+    store[dataId] = store[dataId] || {};
+    store[dataId][currentRecallPromptKey] = status;
     saveRecallStore(store);
 
     if (typeof window.playAutoAssistFeedback === 'function') {
@@ -464,22 +536,24 @@
     setTimeout(refreshNodeEnhancements, 100);
     setTimeout(refreshNodeEnhancements, 400);
 
-    const sub = subjectById.get(subjectId);
+    const resolved = resolveSubjectTarget(subjectId);
     const hudLabel = document.getElementById('hud-subject-label');
     if (hudLabel) {
-      hudLabel.innerText = (sub && sub.hudLabel) ? sub.hudLabel : subjectId;
+      hudLabel.innerText = resolved.hudLabel;
     }
   }
 
   async function loadSubject(subjectId, depth = 2) {
-    latestRequestedSubject = subjectId;
+    const resolved = resolveSubjectTarget(subjectId);
+    latestRequestedSubject = resolved.dataId;
+    renderLangSwitcher(subjectId);
     try {
-      const rawMarkdown = await ensureSubjectLoaded(subjectId);
-      if (latestRequestedSubject !== subjectId || !rawMarkdown) return;
+      const rawMarkdown = await ensureSubjectLoaded(resolved.dataId);
+      if (latestRequestedSubject !== resolved.dataId || !rawMarkdown) return;
       renderMarkdownTree(subjectId, rawMarkdown, depth);
     } catch (err) {
       console.error(err);
-      showToast(`Could not load ${subjectId} curriculum.`, '⚠️');
+      showToast(`Could not load ${resolved.dataId} curriculum.`, '⚠️');
     }
   }
 
@@ -790,6 +864,14 @@
     } else if (e.key.toLowerCase() === 'n' && isActiveRecall) {
       e.preventDefault();
       nextRecallPrompt();
+    } else if (e.key.toLowerCase() === 'l') {
+      const sub = subjectById.get(currentSubject);
+      if (sub && sub.variants) {
+        const keys = Object.keys(sub.variants);
+        const curKey = resolveSubjectTarget(currentSubject).variantKey;
+        const nextKey = keys[(keys.indexOf(curKey) + 1) % keys.length];
+        switchLanguageVariant(nextKey);
+      }
     } else if (e.key === '/') {
       e.preventDefault();
       const input = document.getElementById('search-input');
@@ -802,6 +884,7 @@
 
   // Expose functions used by inline HTML attributes
   window.switchSubject = switchSubject;
+  window.switchLanguageVariant = switchLanguageVariant;
   window.setExpandDepth = setExpandDepth;
   window.toggleActiveRecall = toggleActiveRecall;
   window.nextRecallPrompt = nextRecallPrompt;
