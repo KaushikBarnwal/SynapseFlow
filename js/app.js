@@ -208,10 +208,241 @@
     }
   }
 
+  // --- Smart Active Recall Engine ---
+  const RECALL_STORAGE_KEY = 'synapse_recall_v1';
+  let currentRecallPromptKey = null;
+  let revealAllMasks = false;
+
+  function loadRecallStore() {
+    try {
+      return JSON.parse(localStorage.getItem(RECALL_STORAGE_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveRecallStore(store) {
+    try {
+      localStorage.setItem(RECALL_STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+
+  function getSubjectRecallMap() {
+    const store = loadRecallStore();
+    return store[currentSubject] || {};
+  }
+
+  function getNodePlainText(htmlStr) {
+    if (!htmlStr) return '';
+    return htmlStr.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function collectPromptNodes(node, curDepth = 0, out = []) {
+    if (!node) return out;
+    const hasChildren = node.children && node.children.length > 0;
+    const allChildrenAreLeaves = hasChildren && node.children.every(c => !c.children || c.children.length === 0);
+    if (curDepth >= 1 && allChildrenAreLeaves) {
+      const key = getNodePlainText(node.content);
+      if (key) out.push({ node, key });
+    }
+    if (hasChildren) {
+      node.children.forEach(c => collectPromptNodes(c, curDepth + 1, out));
+    }
+    return out;
+  }
+
+  function applyRecallFolding(node, curDepth = 0) {
+    if (!node || !node.children || node.children.length === 0) return;
+    const allChildrenAreLeaves = node.children.every(c => !c.children || c.children.length === 0);
+    node.payload = node.payload || {};
+    if (curDepth >= 1 && (allChildrenAreLeaves || curDepth >= 3)) {
+      node.payload.fold = 1;
+    } else {
+      node.payload.fold = 0;
+    }
+    node.children.forEach(c => applyRecallFolding(c, curDepth + 1));
+  }
+
+  function unfoldPathToNode(node, targetKey, curDepth = 0) {
+    if (!node) return false;
+    const key = getNodePlainText(node.content);
+    if (curDepth >= 1 && key === targetKey) {
+      if (node.children && node.children.length > 0) {
+        node.payload = node.payload || {};
+        node.payload.fold = 1; // Keep answers hidden until user reveals
+      }
+      return true;
+    }
+    let foundInChild = false;
+    if (node.children) {
+      node.children.forEach(c => {
+        if (unfoldPathToNode(c, targetKey, curDepth + 1)) {
+          foundInChild = true;
+        }
+      });
+    }
+    if (foundInChild) {
+      node.payload = node.payload || {};
+      node.payload.fold = 0;
+    }
+    return foundInChild;
+  }
+
+  function updateRecallStatsUI() {
+    const statsEl = document.getElementById('recall-stats');
+    const goodBtn = document.getElementById('btn-recall-good');
+    const reviewBtn = document.getElementById('btn-recall-review');
+    if (goodBtn) goodBtn.disabled = !currentRecallPromptKey;
+    if (reviewBtn) reviewBtn.disabled = !currentRecallPromptKey;
+    if (!statsEl || !currentRoot) return;
+
+    const prompts = collectPromptNodes(currentRoot);
+    const map = getSubjectRecallMap();
+    const mastered = prompts.filter(p => map[p.key] === 'mastered').length;
+    statsEl.innerText = `${mastered} / ${prompts.length} Mastered`;
+  }
+
+  function processRecallDecorations() {
+    const map = getSubjectRecallMap();
+    document.querySelectorAll('.markmap-node').forEach(nodeEl => {
+      const card = nodeEl.querySelector('.markmap-foreign > div');
+      if (!card) return;
+
+      // Wrap inline "Prompt: Answer" leaf text in spoiler mask once
+      if (!card.dataset.recallMasked) {
+        card.dataset.recallMasked = 'true';
+        const firstStrong = card.querySelector('strong');
+        if (firstStrong && firstStrong.parentElement === card) {
+          const next = firstStrong.nextSibling;
+          if (next && next.nodeType === Node.TEXT_NODE && next.textContent.trim().startsWith(':')) {
+            const colonIdx = next.textContent.indexOf(':');
+            const afterColon = next.textContent.slice(colonIdx + 1);
+            next.textContent = next.textContent.slice(0, colonIdx + 1);
+            const maskSpan = document.createElement('span');
+            maskSpan.className = 'recall-mask';
+            maskSpan.title = 'Click to reveal / hide answer';
+            if (afterColon) maskSpan.appendChild(document.createTextNode(afterColon));
+            while (next.nextSibling) {
+              maskSpan.appendChild(next.nextSibling);
+            }
+            card.appendChild(maskSpan);
+          }
+        }
+      }
+
+      const key = getNodePlainText(card.innerHTML);
+      const status = map[key];
+      nodeEl.classList.toggle('recall-status-mastered', status === 'mastered');
+      nodeEl.classList.toggle('recall-status-review', status === 'review');
+      nodeEl.classList.toggle('recall-focus', Boolean(isActiveRecall && currentRecallPromptKey && key === currentRecallPromptKey));
+    });
+    updateRecallStatsUI();
+  }
+
+  function refreshNodeEnhancements() {
+    processCodeCruxHighlighting();
+    processRecallDecorations();
+  }
+
+  function nextRecallPrompt() {
+    if (!currentRoot || !mmInstance) return;
+    if (!isActiveRecall) toggleActiveRecall();
+
+    const prompts = collectPromptNodes(currentRoot);
+    if (!prompts.length) {
+      showToast('No recall prompts found in this subject.', 'ℹ️');
+      return;
+    }
+
+    const map = getSubjectRecallMap();
+    let pool = prompts.filter(p => map[p.key] !== 'mastered' && p.key !== currentRecallPromptKey);
+    if (!pool.length) {
+      pool = prompts.filter(p => p.key !== currentRecallPromptKey);
+    }
+    if (!pool.length) pool = prompts;
+
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    currentRecallPromptKey = pick.key;
+
+    applyRecallFolding(currentRoot);
+    unfoldPathToNode(currentRoot, currentRecallPromptKey);
+    mmInstance.setData(currentRoot);
+
+    setTimeout(() => {
+      refreshNodeEnhancements();
+      const focusNode = document.querySelector('.markmap-node.recall-focus');
+      if (focusNode) {
+        const target = focusNode.querySelector('.markmap-foreign > div') || focusNode;
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        }
+      }
+    }, 120);
+  }
+
+  function markCurrentPrompt(status) {
+    if (!currentRecallPromptKey) return;
+    const store = loadRecallStore();
+    store[currentSubject] = store[currentSubject] || {};
+    store[currentSubject][currentRecallPromptKey] = status;
+    saveRecallStore(store);
+
+    if (typeof window.playAutoAssistFeedback === 'function') {
+      window.playAutoAssistFeedback();
+    }
+    showToast(status === 'mastered' ? 'Marked as Mastered!' : 'Marked for Review Again', status === 'mastered' ? '✅' : '🔁');
+    nextRecallPrompt();
+  }
+
+  function toggleRevealAllMasks() {
+    revealAllMasks = !revealAllMasks;
+    document.body.classList.toggle('active-recall-reveal-all', revealAllMasks);
+    const btn = document.getElementById('btn-recall-reveal');
+    if (btn) btn.classList.toggle('is-active', revealAllMasks);
+  }
+
+  function setupSvgRecallInteractions() {
+    const svg = document.getElementById('mindmap-svg');
+    if (!svg) return;
+
+    // Auto-highlight & mask newly unfolded nodes when user clicks Markmap circles
+    let observerTimer = null;
+    const observer = new MutationObserver(() => {
+      clearTimeout(observerTimer);
+      observerTimer = setTimeout(refreshNodeEnhancements, 60);
+    });
+    observer.observe(svg, { childList: true, subtree: true });
+
+    // Click-to-reveal blurred answers & select node for grading
+    svg.addEventListener('click', (e) => {
+      if (!isActiveRecall) return;
+      const spoiler = e.target.closest('.recall-mask, .markmap-foreign pre, .markmap-foreign table');
+      if (spoiler) {
+        e.stopPropagation();
+        spoiler.classList.toggle('recall-revealed');
+        return;
+      }
+      const nodeEl = e.target.closest('.markmap-node');
+      if (nodeEl) {
+        const card = nodeEl.querySelector('.markmap-foreign > div');
+        if (card) {
+          currentRecallPromptKey = getNodePlainText(card.innerHTML);
+          refreshNodeEnhancements();
+        }
+      }
+    });
+  }
+
   function renderMarkdownTree(subjectId, rawMarkdown, depth) {
     const { root } = transformer.transform(rawMarkdown.trim());
     currentRoot = root;
-    applyDepthToNode(currentRoot, depth);
+    currentRecallPromptKey = null;
+
+    if (isActiveRecall) {
+      applyRecallFolding(currentRoot);
+    } else {
+      applyDepthToNode(currentRoot, depth);
+    }
 
     const svg = document.querySelector('#mindmap-svg');
     if (!mmInstance) {
@@ -229,9 +460,9 @@
       mmInstance.fit();
     }
 
-    processCodeCruxHighlighting();
-    setTimeout(processCodeCruxHighlighting, 100);
-    setTimeout(processCodeCruxHighlighting, 400);
+    refreshNodeEnhancements();
+    setTimeout(refreshNodeEnhancements, 100);
+    setTimeout(refreshNodeEnhancements, 400);
 
     const sub = subjectById.get(subjectId);
     const hudLabel = document.getElementById('hud-subject-label');
@@ -298,8 +529,9 @@
     applyDepthToNode(currentRoot, depth);
     mmInstance.setData(currentRoot);
     mmInstance.fit();
-    setTimeout(processCodeCruxHighlighting, 100);
-    setTimeout(processCodeCruxHighlighting, 400);
+    refreshNodeEnhancements();
+    setTimeout(refreshNodeEnhancements, 100);
+    setTimeout(refreshNodeEnhancements, 400);
   }
 
   function toggleActiveRecall() {
@@ -308,11 +540,23 @@
     const banner = document.getElementById('recall-banner');
     btn.classList.toggle('active-recall-on', isActiveRecall);
     banner.classList.toggle('visible', isActiveRecall);
+    document.body.classList.toggle('active-recall-active', isActiveRecall);
 
     if (isActiveRecall) {
       savedDepthBeforeRecall = currentDepth;
-      setExpandDepth(2);
+      if (currentRoot && mmInstance) {
+        applyRecallFolding(currentRoot);
+        mmInstance.setData(currentRoot);
+        mmInstance.fit();
+        setTimeout(refreshNodeEnhancements, 100);
+      }
     } else {
+      currentRecallPromptKey = null;
+      revealAllMasks = false;
+      document.body.classList.remove('active-recall-reveal-all');
+      const revealBtn = document.getElementById('btn-recall-reveal');
+      if (revealBtn) revealBtn.classList.remove('is-active');
+      document.querySelectorAll('.recall-revealed').forEach(el => el.classList.remove('recall-revealed'));
       setExpandDepth(savedDepthBeforeRecall || 2);
     }
   }
@@ -503,6 +747,7 @@
 
   function init() {
     renderSidebar();
+    setupSvgRecallInteractions();
     if (!window.markmap) {
       console.error('Markmap library failed to load from CDN');
       return;
@@ -511,7 +756,7 @@
     switchSubject('java');
   }
 
-  // Interactive Keyboard Shortcuts (1-6 Accordion Chords, F, R, /, Ctrl+B)
+  // Interactive Keyboard Shortcuts (1-6 Accordion Chords, F, R, N, /, Ctrl+B)
   window.addEventListener('keydown', (e) => {
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
       if (e.key === 'Escape') {
@@ -542,6 +787,9 @@
       resetFit();
     } else if (e.key.toLowerCase() === 'r') {
       toggleActiveRecall();
+    } else if (e.key.toLowerCase() === 'n' && isActiveRecall) {
+      e.preventDefault();
+      nextRecallPrompt();
     } else if (e.key === '/') {
       e.preventDefault();
       const input = document.getElementById('search-input');
@@ -556,6 +804,9 @@
   window.switchSubject = switchSubject;
   window.setExpandDepth = setExpandDepth;
   window.toggleActiveRecall = toggleActiveRecall;
+  window.nextRecallPrompt = nextRecallPrompt;
+  window.markCurrentPrompt = markCurrentPrompt;
+  window.toggleRevealAllMasks = toggleRevealAllMasks;
   window.resetFit = resetFit;
   window.handleSearch = handleSearch;
   window.toggleSidebar = toggleSidebar;

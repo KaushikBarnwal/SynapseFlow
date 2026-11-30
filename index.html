@@ -156,11 +156,29 @@
     <main id="canvas-container">
       <!-- Active Recall Banner -->
       <div class="recall-banner" id="recall-banner">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-3px;margin-right:4px;">
-          <path d="M9.5 2A4.5 4.5 0 0 0 5 6.5c0 1.6.8 3 2 3.8v2.7a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2.7c1.2-.8 2-2.2 2-3.8A4.5 4.5 0 0 0 9.5 2z" stroke="#86efac"/>
-          <path d="M8 17h4m-3 3h2" stroke="#86efac"/>
-        </svg>
-        <span><strong>Active Recall Mode ON:</strong> Test yourself on each topic, then click circles to reveal answers!</span>
+        <div class="recall-banner-title">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.5 2A4.5 4.5 0 0 0 5 6.5c0 1.6.8 3 2 3.8v2.7a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2.7c1.2-.8 2-2.2 2-3.8A4.5 4.5 0 0 0 9.5 2z" stroke="#86efac"/>
+            <path d="M8 17h4m-3 3h2" stroke="#86efac"/>
+          </svg>
+          <strong>Active Recall</strong>
+          <span class="recall-stats-pill" id="recall-stats">0 / 0 Mastered</span>
+        </div>
+        <div class="recall-actions">
+          <button class="recall-ctrl-btn recall-btn-primary" onclick="nextRecallPrompt()" title="Jump to a random unmastered topic (Press N)">
+            <span>Random Prompt</span>
+            <kbd>N</kbd>
+          </button>
+          <button class="recall-ctrl-btn recall-btn-good" id="btn-recall-good" onclick="markCurrentPrompt('mastered')" title="Mark current topic as Mastered" disabled>
+            <span>✓ Got It</span>
+          </button>
+          <button class="recall-ctrl-btn recall-btn-review" id="btn-recall-review" onclick="markCurrentPrompt('review')" title="Mark current topic for Review Again" disabled>
+            <span>↻ Review</span>
+          </button>
+          <button class="recall-ctrl-btn" id="btn-recall-reveal" onclick="toggleRevealAllMasks()" title="Temporarily reveal/hide blurred answers">
+            <span>👁 Reveal</span>
+          </button>
+        </div>
       </div>
 
       <svg id="mindmap-svg"></svg>
