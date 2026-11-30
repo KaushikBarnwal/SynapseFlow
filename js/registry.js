@@ -204,19 +204,29 @@ window.SYNAPSE_REGISTRY = [
         id: 'dsa-code',
         key: 'B',
         name: 'DS Code & Operations',
-        desc: 'Java & Python Implementations',
-        tooltip: 'Data Structures: Code & Operations in Java / Python (Press 3 then B)',
-        defaultVariant: 'java',
+        desc: 'Python, C++, Java & JS',
+        tooltip: 'Data Structures: Code & Operations in Python, C++, Java, JS/TS (Press 3 then B)',
+        defaultVariant: 'python',
         variants: {
+          python: {
+            dataId: 'dsa-code-python',
+            label: 'Python',
+            hudLabel: 'Data Structures: Code & Operations Roadmap in Python (Linear & Non-Linear)'
+          },
+          cpp: {
+            dataId: 'dsa-code-cpp',
+            label: 'C++',
+            hudLabel: 'Data Structures: Code & Operations Roadmap in C++ (Linear & Non-Linear)'
+          },
           java: {
             dataId: 'dsa-code-java',
             label: 'Java',
             hudLabel: 'Data Structures: Code & Operations Roadmap in Java (Linear & Non-Linear)'
           },
-          python: {
-            dataId: 'dsa-code-python',
-            label: 'Python',
-            hudLabel: 'Data Structures: Code & Operations Roadmap in Python (Linear & Non-Linear)'
+          js: {
+            dataId: 'dsa-code-js',
+            label: 'JS / TS',
+            hudLabel: 'Data Structures: Code & Operations Roadmap in JavaScript / TS (Linear & Non-Linear)'
           }
         },
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
