@@ -390,10 +390,8 @@ window.SYNAPSE_REGISTRY = [
         key: 'E',
         name: 'Vue.js Framework',
         desc: 'Reactivity, Pinia & Vue 3',
-        tooltip: 'Vue.js: Reactivity, Pinia & Vue 3 (Coming Soon)',
-        soon: true,
-        soonShort: 'Vue',
-        soonMessage: 'Vue.js Framework module is coming soon!',
+        tooltip: 'Vue.js: Reactivity, Pinia & Vue 3 (Press 5 then E)',
+        hudLabel: 'Vue.js 3: Reactivity, Composition API, Pinia & Compiler Roadmap',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M2 3h4l6 10 6-10h4L12 21 2 3z" stroke="#22c55e"/>
           <path d="M6.5 3L12 12.5 17.5 3h-3L12 7.5 9.5 3h-3z" stroke="#10b981"/>
