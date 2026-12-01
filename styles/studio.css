@@ -454,6 +454,7 @@ header {
   font-family: inherit;
   cursor: pointer;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 8px;
   text-align: left;
@@ -572,6 +573,7 @@ header {
 
 /* Category Accordion Groups */
 .category-group {
+  flex-shrink: 0;
   margin-bottom: 4px;
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.02);

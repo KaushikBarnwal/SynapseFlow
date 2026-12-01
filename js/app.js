@@ -177,7 +177,7 @@
           if (keyIdeaRegex.test(line)) {
             const formattedLine = line.replace(/\[(KEY IDEA|KEY CONCEPT|CORE LOGIC|KEY TAKEAWAY|KEY|CRUX)\]/gi, '<span class="crux-pill">⚡ KEY IDEA</span>');
             const plain = line.replace(/<[^>]*>/g, '').trim();
-            const isComment = plain.startsWith('//') || plain.startsWith('#') || plain.startsWith('/*');
+            const isComment = plain.startsWith('//') || plain.startsWith('#') || plain.startsWith('/*') || plain.startsWith('--');
             if (isComment && i + 1 < lines.length && lines[i + 1].trim().length > 0) {
               output.push(`<span class="crux-comment-line">${formattedLine}</span>`);
               output.push(`<span class="crux-statement-line">${lines[i + 1]}</span>`);
@@ -576,12 +576,14 @@
     disarmChord();
     loadSubject(subjectId, currentDepth);
 
-    setTimeout(() => {
+    const scrollActiveBtn = () => {
       const activeBtn = document.querySelector(`.sub-btn[data-sub="${subjectId}"]`);
       if (activeBtn) {
         activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
-    }, 120);
+    };
+    setTimeout(scrollActiveBtn, 120);
+    setTimeout(scrollActiveBtn, 380);
   }
 
   function setExpandDepth(depth) {
@@ -727,9 +729,9 @@
       if (!el) return;
       if (cat.id === catId) {
         el.classList.remove('collapsed');
-        setTimeout(() => {
-          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 120);
+        const scrollCat = () => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        setTimeout(scrollCat, 120);
+        setTimeout(scrollCat, 380);
       } else {
         el.classList.add('collapsed');
       }
@@ -847,7 +849,7 @@
       return;
     }
 
-    if (activeChordCategory && /^[a-g]$/i.test(e.key)) {
+    if (activeChordCategory && /^[a-z]$/i.test(e.key)) {
       if (handleChordKey(e.key)) {
         e.preventDefault();
         return;
