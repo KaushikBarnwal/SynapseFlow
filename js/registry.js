@@ -157,10 +157,8 @@ window.SYNAPSE_REGISTRY = [
         key: 'F',
         name: 'MongoDB & NoSQL',
         desc: 'BSON, Aggregations & Shards',
-        tooltip: 'MongoDB: BSON, Aggregations & Sharding (Coming Soon)',
-        soon: true,
-        soonShort: 'Mongo',
-        soonMessage: 'MongoDB & NoSQL module is coming soon!',
+        tooltip: 'MongoDB: BSON, Aggregations & Sharding (Press 2 then F)',
+        hudLabel: 'MongoDB & NoSQL Internals Roadmap',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2s-6 6-6 11c0 3.3 2.7 6 6 6s6-2.7 6-6c0-5-6-11-6-11z" stroke="#22c55e" fill="rgba(34,197,94,0.15)"/>
           <path d="M12 2v17" stroke="#4ade80"/>

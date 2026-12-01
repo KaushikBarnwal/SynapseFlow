@@ -19,6 +19,7 @@ const subjectMap = {
   'sql-prep.md': 'sql',
   'postgres-prep.md': 'postgres',
   'mysql-prep.md': 'mysql',
+  'mongodb-prep.md': 'mongodb',
   'dsa-prep.md': 'dsa',
   'dsa-code-python-prep.md': 'dsa-code-python',
   'dsa-code-cpp-prep.md': 'dsa-code-cpp',
