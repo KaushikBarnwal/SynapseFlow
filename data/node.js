@@ -27,6 +27,15 @@ markmap:
   # [KEY IDEA] Expand V8 Old Space memory allocation for memory-heavy data pipelines:
   node --max-old-space-size=4096 app.js
   \`\`\`
+### CommonJS vs ES Modules & \`package.json\`
+- **CommonJS (\`require\`) vs ES Modules (\`import\`)**:
+  | Dimension | CommonJS (\`require\` / \`module.exports\`) | ES Modules (\`import\` / \`export\`) |
+  | :--- | :--- | :--- |
+  | **Loading** | Synchronous, dynamic (can \`require()\` conditionally) | Asynchronous, static (enables tree-shaking) |
+  | **Globals** | \`__dirname\`, \`__filename\` built-in | Use \`import.meta.url\` + \`fileURLToPath\` |
+  | **Enablement** | Default \`.js\` / \`.cjs\` | \`"type": "module"\` in \`package.json\` or \`.mjs\` |
+- **\`package.json\` vs \`package-lock.json\`**: \`package.json\` declares SemVer ranges (\`^\` minor+patch, \`~\` patch-only) & \`dependencies\` vs \`devDependencies\`; \`package-lock.json\` pins exact resolved tree for deterministic installs
+- **\`process\` & \`path\` Essentials**: \`process.env\`, \`process.argv\`, \`process.cwd()\` (launch dir) vs \`__dirname\` (file's dir); use \`path.join()\` / \`path.resolve()\` for cross-platform OS separators
 
 ### Libuv Asynchronous I/O & C++ Threadpool
 - **OS Event Demultiplexers (Non-Blocking Networking)**:
@@ -225,8 +234,11 @@ markmap:
   });
   app.use('/api/v1/users', router);
   \`\`\`
+- **\`app.use()\` vs \`app.get()\`**: \`app.use('/api', fn)\` matches **path prefix** across **all HTTP methods**; \`app.get('/api', fn)\` matches exact path + \`GET\` only
 
 ### Global Error Handling Architecture
+- **Operational vs Programmer Errors**: Operational errors are expected runtime failures (bad input, DB timeout — handle gracefully); Programmer errors are bugs (reading \`undefined.x\` — crash & restart cleanly)
+- **\`uncaughtException\` & \`unhandledRejection\`**: Last-resort \`process.on(...)\` hooks for logging/alerting before triggering graceful exit (never blindly keep running after \`uncaughtException\`)
 - **The 4-Argument Error Middleware**:
   - Express distinguishes error middleware by inspecting function arity (\`fn.length === 4\` parameters: \`err, req, res, next\`)
   - Any call to \`next(err)\` bypasses all downstream standard middleware and routes directly to the error handler
@@ -300,7 +312,11 @@ markmap:
   app.use('/api/', limiter);
   \`\`\`
 
-### Authentication: Dual-Token JWT Architecture
+### Authentication: Password Hashing, Sessions & Dual-Token JWT
+- **Password Hashing (\`bcrypt\` / \`argon2\`)**: Always hash passwords with an intentionally slow, salted algorithm (never plain SHA-256)
+- **Session vs JWT Auth**:
+  - **Session**: Server/Redis stores session ID (instant revocation, stateful lookup)
+  - **JWT**: Stateless signed token (scales easily across services, requires short expiry + Refresh Token rotation for revocation)
 - **Access Token vs Refresh Token**:
   - **Access Token**: Short-lived (15 minutes), signed with secret key, stored in frontend memory (never \`localStorage\` due to XSS)
   - **Refresh Token**: Long-lived (7 days), stored in secure \`httpOnly\`, \`sameSite=strict\`, \`secure\` cookie
@@ -405,4 +421,25 @@ markmap:
     process.on('SIGINT', () => shutdown('SIGINT'));
   }
   \`\`\`
+
+## 8. ⚠️ Tricky MCQ Traps & Edge Cases
+### 🚨 \`exports\` Reassignment Trap
+- **Trap**: Writing \`exports = function() {}\` in CommonJS instead of \`module.exports = function() {}\`
+- **Correct**: Exports an **empty \`{}\`**! \`exports\` is just an alias to \`module.exports\`; reassigning \`exports\` breaks the reference, whereas \`require()\` always returns \`module.exports\`.
+### 🚨 \`process.nextTick()\` Starvation Trap
+- **Trap**: Calling \`process.nextTick(recursiveFn)\` inside an I/O-heavy server
+- **Correct**: **Starves the Event Loop!** Node drains the entire \`nextTick\` queue before advancing to Timers/Poll phases, blocking all incoming HTTP/I/O callbacks. Use \`setImmediate()\` for recursive async work.
+### 🚨 4-Argument Error Middleware Arity Trap
+- **Trap**: Removing unused \`next\` from \`app.use((err, req, res) => ...)\`
+- **Correct**: Express checks **\`fn.length === 4\`**! With 3 parameters, Express treats it as normal middleware (\`req, res, next\`) and skips it when \`next(err)\` is called.
+### 🚨 Synchronous \`fs\` Blocking Trap
+- **Trap**: Using \`fs.readFileSync()\` or \`crypto.pbkdf2Sync()\` inside an Express route
+- **Correct**: Halts the single JS thread and freezes **all** concurrent users until the disk/CPU call finishes. Always use \`fs/promises\` or streams.
+
+## 9. 🏆 Top 5 Must-Remember Rules
+- **1. Never Block the Event Loop**: Offload CPU work to \`worker_threads\` and use async \`fs/promises\` + streams
+- **2. Use \`stream.pipeline()\` Over \`.pipe()\`**: Prevents memory leaks and unclosed file descriptors on stream errors
+- **3. Microtask Priority**: \`process.nextTick\` runs before \`Promise\` microtasks, which run before Event Loop phases
+- **4. Inside I/O, \`setImmediate\` Wins**: \`setImmediate()\` always runs before \`setTimeout(..., 0)\` inside a Poll callback
+- **5. Always Handle \`SIGTERM\`**: Drain in-flight HTTP requests (\`server.close\`) and close DB pools before exiting
 `;

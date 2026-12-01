@@ -68,6 +68,9 @@ markmap:
   - **Slow Start**: Exponential window increase ($1 \rightarrow 2 \rightarrow 4 \rightarrow 8$)
   - **Congestion Avoidance**: Additive increase (+1 per RTT) upon reaching `ssthresh`
   - **Fast Retransmit**: Retransmits packet immediately after receiving 3 duplicate ACKs
+### Performance Metrics & MTU
+- **Bandwidth vs Throughput vs Latency**: **Bandwidth** = max link capacity; **Throughput** = actual achieved transfer rate; **Latency** = propagation/round-trip delay; **Jitter** = latency variance
+- **MTU (Maximum Transmission Unit)**: Max L3 packet size a link carries without fragmentation (standard Ethernet = **1500 bytes**; Path MTU Discovery issues can let a handshake succeed while large transfers stall)
 
 ## 3. Network Layer & IP Addressing
 ### IPv4 vs IPv6
@@ -174,8 +177,33 @@ markmap:
   - **RIP (Routing Information Protocol)**: Distance-vector protocol using hop counts (max 15)
 - **Exterior (Between Autonomous Systems)**:
   - **BGP (Border Gateway Protocol)**: Path-vector protocol powering global Internet routing
+### Packet Crossing a Router & VLANs
+- **Default Gateway & Router Hop**: Destination outside local subnet goes to Default Gateway; router strips L2 header, inspects L3 IP, decrements **TTL** (drops at 0 $\rightarrow$ ICMP Time Exceeded), and re-encapsulates in a **new L2 frame** (**MAC changes every hop; IP stays end-to-end**)
+- **VLAN (Virtual LAN)**: Logically segments a single physical L2 switch into **separate broadcast domains** for security and traffic isolation
 
-## 6. ⚠️ Tricky MCQ Traps & Edge Cases
+## 6. Network Security & Troubleshooting CLI
+### Proxies, Firewalls, VPN & IDS/IPS
+- **Forward Proxy vs Reverse Proxy**:
+  - **Forward Proxy**: Sits in front of **clients** (anonymizes outbound traffic, enforces corporate filtering)
+  - **Reverse Proxy (Nginx / Cloudflare)**: Sits in front of **backend servers** (load balancing, TLS termination, caching, DDoS protection)
+- **Firewall vs IDS vs IPS & VPN**: **Firewall** filters traffic by IP/port/state rules; **IDS** detects threats passively; **IPS** detects & actively blocks; **VPN** creates an encrypted tunnel across untrusted networks
+### Encryption & Common Network Attacks
+- **Symmetric vs Asymmetric Encryption**: **Symmetric** (AES) uses 1 shared secret key (fast for bulk data); **Asymmetric** (RSA/ECDHE) uses public/private key pairs (key exchange & signatures) — **TLS combines both**
+- **Common Attacks**: **SYN Flood** (half-open TCP queue exhaustion), **MITM** (intercept/alter traffic), **ARP Spoofing** (LAN redirection), **DNS Cache Poisoning**, **DDoS**
+### Essential CLI & Troubleshooting Scenarios
+- **Core Commands**: `ping` (ICMP RTT), `traceroute` / `tracert` (hop path via TTL), `dig` / `nslookup` (DNS), `ss -tulnp` / `netstat -ano` (open sockets/ports), `ip addr` / `ipconfig`, `arp -a`, `curl -I` (HTTP headers)
+- **Quick Diagnosis**:
+  - **IP works, domain fails**: DNS resolution / stale cache issue (`dig` / `nslookup`)
+  - **Host pings, port fails**: Service not running, bound to `127.0.0.1` instead of `0.0.0.0`, or firewall blocking port
+  - **HTTP `502 Bad Gateway`**: Reverse proxy couldn't get a valid response from upstream backend
+
+## 7. ⚠️ Tricky MCQ Traps & Edge Cases
+### 🚨 MAC vs IP Per-Hop Trap
+- **Trap**: "When a packet travels across 4 routers, do the source/dest IP and MAC addresses change?"
+- **Correct**: **MAC addresses change at EVERY L3 router hop** (new L2 frame per link); **IP addresses stay constant end-to-end** (unless NAT translates them).
+### 🚨 `ping` (ICMP) vs TCP Port Reachability Trap
+- **Trap**: "A server replies to `ping`, so why can't my app connect to port `443`?"
+- **Correct**: `ping` uses **ICMP** (Layer 3, no ports), while HTTPS uses **TCP Port 443**. The app may be down, bound to `localhost`, or blocked by a firewall rule!
 ### 🚨 Switch vs Router Layer Trap
 - **Trap**: "In which layer does a network Switch operate?"
 - **Correct**: **Layer 2 (Data Link)** using MAC addresses! (Routers operate at Layer 3 using IP)
@@ -189,7 +217,7 @@ markmap:
 - **Trap**: "Which of these is a public routable IP? `10.5.1.1`, `172.20.1.1`, `192.168.1.1`, `8.8.8.8`"
 - **Correct**: **`8.8.8.8`** (Google Public DNS). The others fall inside RFC 1918 private ranges!
 
-## 7. 🏆 Top 5 Must-Remember Interview Tips
+## 8. 🏆 Top 5 Must-Remember Interview Tips
 - **1. Remember the OSI Layers**: Please Do Not Throw Sausage Pizza Away (L1 Physical to L7 Application)
 - **2. Master the TCP 3-Way Handshake**: `SYN` $\rightarrow$ `SYN-ACK` $\rightarrow$ `ACK` with sequence number math ($X+1, Y+1$)
 - **3. Subnetting Rule**: Usable hosts $= 2^{(32 - \text{prefix})} - 2$. Always remember to subtract Network ID and Broadcast

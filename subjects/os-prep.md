@@ -171,7 +171,10 @@ markmap:
   - **Buffering**: Smooths speed mismatch between producer/consumer (e.g., video stream)
   - **Caching**: Keeps copies of hot data in faster memory (e.g., OS page/disk cache)
   - **Spooling**: Queues jobs for exclusive devices (e.g., print spooler)
-### Kernel Types, Booting & VMs vs Containers
+### Kernel Types, Booting & OS Basics
+- **Types of OS**: **Batch** (no user interaction, queued jobs), **Time-Sharing / Multitasking** (CPU time slices across users), **Real-Time (RTOS)** (strict deterministic deadlines: Hard vs Soft RTOS)
+- **Kernel vs Shell**: **Kernel** is the privileged OS core managing hardware/memory/CPU; **Shell** (`bash`, `zsh`, `pwsh`) is the user-space command interpreter wrapping syscalls
+- **32-bit vs 64-bit OS**: 32-bit addresses max $2^{32} = 4\text{ GiB}$ virtual/RAM space; 64-bit unlocks massive address spaces and wider registers
 - **Monolithic vs Microkernel**:
   - **Monolithic (Linux)**: FS, drivers, and IPC run in kernel space (fast, but driver crash can panic kernel)
   - **Microkernel (Mach/QNX)**: Minimal kernel (IPC + scheduling); drivers in user space (fault-isolated, higher IPC overhead)
