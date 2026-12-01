@@ -89,8 +89,20 @@ markmap:
   ```
 - **Strict Mode in Development**:
   - In React 18+, Strict Mode renders components twice and mounts/unmounts effects to expose impure side effects and missing cleanups
+### Controlled vs Uncontrolled Components & Lifting State
+- **Controlled vs Uncontrolled**:
+  | Dimension | Controlled Component | Uncontrolled Component |
+  | :--- | :--- | :--- |
+  | **Source of Truth** | React state (`value` + `onChange`) | DOM element (`defaultValue` + `useRef`) |
+  | **Best For** | Instant validation, conditional submit, dynamic UI | Simple forms, file inputs (`<input type="file">`), 3rd-party DOM libs |
+- **Lifting State Up & Fragments**:
+  - Move shared state to the closest common ancestor and pass state + callbacks down via props
+  - **Fragments (`<>...</>`)**: Group sibling JSX elements without adding extra wrapper DOM nodes (use `<Fragment key={id}>` inside `.map()`)
 
 ## 3. Complete Hooks Engine & Mechanics
+### Rules of Hooks (Fiber Call-Order Contract)
+- **Top-Level Only**: Never call Hooks inside `if` conditions, `for` loops, or nested functions
+- **Why?** React identifies each Hook across re-renders strictly by its **consistent call index** in a singly-linked list on the Fiber node
 ### State & Reference Hooks
 - **`useState`**: Local component state with optional lazy initial function:
   ```jsx
@@ -215,9 +227,11 @@ markmap:
     return dim;
   }
   ```
+- **Portals (`createPortal`)**:
+  - Renders children into an external DOM node (e.g. `document.body` for modals/tooltips) while preserving **React context & event bubbling** through the React tree
 - **Error Boundaries**:
   - Class components implementing `getDerivedStateFromError` and `componentDidCatch`
-  - Catches runtime errors in subtree and renders graceful fallback UI without crashing the entire app
+  - Catches render/lifecycle errors in subtree; does **NOT** catch errors in event handlers, `setTimeout`/async callbacks, or SSR (use `try/catch` there)
 
 ## 5. Performance Tuning, Profiling & Memory
 ### Re-render Triggers & Prevention
@@ -265,6 +279,10 @@ markmap:
 - **TanStack Query (React Query) Modern Data Architecture**:
   - Eliminates `useEffect` for data fetching
   - Automatic background refetching on window focus, caching with `staleTime`, and cache invalidation on mutations
+### Client-Side Routing (React Router)
+- **`BrowserRouter`, `Routes` & `Route`**: Maps URL paths (`/users/:id`) to UI components via History API
+- **`Link` vs `<a>`**: `<Link to="/home">` swaps views via client-side routing without a full document reload; `<a>` triggers a full browser HTTP request
+- **`useParams()` & `useNavigate()`**: Read dynamic URL params (`const { id } = useParams()`) and navigate programmatically (`navigate('/login')`)
 
 ## 7. Modern React (React 18 & 19), RSC & Ecosystem
 ### React Server Components (RSC) vs Client Components
@@ -289,3 +307,24 @@ markmap:
   - Supports progressive enhancement without manual `fetch` calls or boilerplate API routes
 - **Streaming SSR with Suspense**:
   - Renders and streams fast initial HTML while heavy database-bound components stream in as chunks asynchronously
+
+## 8. ⚠️ Tricky MCQ Traps & Edge Cases
+### 🚨 Immediate Event Invocation Trap
+- **Trap**: `<button onClick={handleClick()}>Click</button>` vs `<button onClick={handleClick}>Click</button>`
+- **Correct**: Adding `()` **executes `handleClick` immediately during render** (causing infinite loops if it calls `setState`)! Pass the function reference or `() => handleClick(arg)`.
+### 🚨 Stale Closure in `useEffect` / `setInterval` Trap
+- **Trap**: `useEffect(() => { const id = setInterval(() => setCount(count + 1), 1000); return () => clearInterval(id); }, []);`
+- **Correct**: Always increments `0 + 1 = 1`! The `[]` closure captures initial `count = 0` forever. Use the functional updater **`setCount(prev => prev + 1)`**.
+### 🚨 Error Boundary Async / Event Handler Trap
+- **Trap**: Expecting an Error Boundary to catch an error thrown inside `onClick` or `setTimeout`
+- **Correct**: Error Boundaries **only catch render/lifecycle errors**. Event handlers and async callbacks require standard `try/catch`!
+### 🚨 Index-as-Key State Corruption Trap
+- **Trap**: `<TodoItem key={index} />` when items are prepended, sorted, or deleted
+- **Correct**: React ties local state and DOM inputs to `key`, causing shifted/corrupted state across list items. Always use stable entity IDs (`key={item.id}`).
+
+## 9. 🏆 Top 5 Must-Remember Rules
+- **1. Fiber Call Order**: Never call Hooks conditionally or in loops — React relies on exact Hook call order
+- **2. Never Mutate State**: Always return new object/array references (`...spread`, `.map`, `.filter`) so `Object.is` detects changes
+- **3. Compute Derived State Inline**: Don't mirror props into `useState` + `useEffect`; derive during render
+- **4. Clean Up Effects**: Always return cleanup functions (`clearInterval`, `removeEventListener`, `AbortController.abort()`)
+- **5. Memoize Strategically**: Move state down or pass `children` before reaching for `React.memo`, `useMemo`, or `useCallback`

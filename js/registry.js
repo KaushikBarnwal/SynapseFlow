@@ -416,10 +416,8 @@ window.SYNAPSE_REGISTRY = [
         key: 'G',
         name: 'Django & DRF',
         desc: 'MVT, ORM, Auth & APIs',
-        tooltip: 'Django: MVT, ORM, Auth & DRF (Coming Soon)',
-        soon: true,
-        soonShort: 'Django',
-        soonMessage: 'Django & Python Web module is coming soon!',
+        tooltip: 'Django: MVT, ORM, Auth & DRF (Press 5 then G)',
+        hudLabel: 'Django & DRF: MVT, ORM Optimization, Auth & APIs Roadmap',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="2" stroke="#10b981" fill="rgba(16,185,129,0.15)"/>
           <path d="M11 7v7a3 3 0 0 1-3 3M15 7v10" stroke="#10b981" stroke-width="2.2"/>
