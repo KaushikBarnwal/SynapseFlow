@@ -53,7 +53,39 @@ markmap:
 ### Common Alias Trap
 - You **cannot** use a `SELECT` alias inside a `WHERE` clause because `WHERE` runs at Step 2 while `SELECT` runs at Step 5!
 
-## 3. Joins & Set Operations (With Syntax Examples)
+## 3. Keys, Constraints & Core Clauses
+### Key Hierarchy & Constraints
+- **Super Key**: Any column set that uniquely identifies a row
+- **Candidate Key**: Minimal Super Key (no redundant columns)
+- **Primary Key (PK)**: Chosen Candidate Key (1 per table, `NOT NULL` + `UNIQUE`)
+- **Alternate Key**: Candidate Keys not chosen as PK (`UNIQUE`)
+- **Foreign Key (FK)**: References PK/UNIQUE of another table; supports `ON DELETE CASCADE`, `SET NULL`, `RESTRICT`
+- **PK vs `UNIQUE`**: Table allows 1 PK (no `NULL`s) vs multiple `UNIQUE` constraints (allows `NULL`s in SQL standard/Postgres/MySQL)
+- **Integrity Constraints**: `NOT NULL`, `CHECK (salary > 0)`, `DEFAULT`
+### `NULL` Handling & Conditional Aggregation
+- **`COALESCE(a, b, 'N/A')`**: Returns first non-`NULL` argument (standard SQL)
+- **`NULLIF(a, b)`**: Returns `NULL` if `a = b`, else `a` — essential for divide-by-zero safety:
+  ```sql
+  -- [KEY IDEA] NULLIF converts 0 denominator to NULL so division safely returns NULL instead of crashing:
+  SELECT total_rev / [hl]NULLIF(order_count, 0)[/hl] AS avg_order_val
+  FROM daily_metrics;
+  ```
+- **Conditional Aggregation (`CASE WHEN`)**: Computes multiple filtered metrics in a single table scan:
+  ```sql
+  SELECT dept_id,
+    [hl]SUM(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END)[/hl] AS active_cnt,
+    [hl]SUM(CASE WHEN status = 'INACTIVE' THEN 1 ELSE 0 END)[/hl] AS inactive_cnt
+  FROM emp
+  GROUP BY dept_id;
+  ```
+### `IN` vs `EXISTS` & Views
+- **`IN` vs `EXISTS`**: `IN` materializes subquery list (fails on `NULL` with `NOT IN`); `EXISTS` short-circuits on first match (`TRUE`/`FALSE`) and is `NULL`-safe
+- **Correlated Subquery**: Inner query references outer table row-by-row (often slower than `JOIN` or CTE)
+- **View vs Materialized View**:
+  - **View**: Stored SQL definition (virtual table, always live data, no storage overhead)
+  - **Materialized View**: Persisted query snapshot (fast analytical reads, requires `REFRESH MATERIALIZED VIEW`)
+
+## 4. Joins & Set Operations (With Syntax Examples)
 ### `INNER JOIN` (Matching Intersection)
 - Syntax:
   ```sql
@@ -126,7 +158,7 @@ markmap:
 - **`INTERSECT`**: Returns only rows present in both queries.
 - **`EXCEPT` / `MINUS`**: Returns rows from the first query that do not exist in the second.
 
-## 4. Database Normalization & Forms
+## 5. Database Normalization & Forms
 ### Purpose of Normalization
 - Eliminates **Insertion, Update, and Deletion Anomalies** and minimizes data redundancy.
 - Golden Rule: *"Every attribute must depend on the key, the whole key, and nothing but the key (so help me Codd)."*
@@ -147,7 +179,7 @@ markmap:
 - **OLTP (Online Transaction Processing)**: Highly normalized (3NF) to maximize write throughput and eliminate data anomalies during rapid updates.
 - **OLAP (Online Analytical Processing)**: Denormalized (Star / Snowflake Schema with Fact & Dimension tables) to eliminate costly joins during read-heavy reporting aggregations.
 
-## 5. PL/SQL & Procedural SQL
+## 6. PL/SQL & Procedural SQL
 ### Block Structure
 - Syntax:
   ```sql
@@ -235,13 +267,13 @@ markmap:
 ### Autonomous Transactions
 - `PRAGMA AUTONOMOUS_TRANSACTION`: Executes an independent sub-transaction that commits or rolls back without affecting the outer parent transaction (essential for error audit logging tables).
 
-## 6. Indexing & Query Optimization
+## 7. Indexing, Query Optimization & Scaling
 ### B+ Tree Indexes
 - Balanced multi-way search tree; default in PostgreSQL, MySQL (InnoDB), and Oracle
 - All data pointers live in **leaf nodes** connected as a doubly linked list
 - High fanout $\rightarrow$ small depth ($\approx 3\text{--}4$ disk seeks for millions of rows)
 - Range queries (`BETWEEN`, `>`, `<`) perform fast sequential leaf walks
-### Clustered vs Non-Clustered Indexes
+### Clustered vs Non-Clustered & Covering Indexes
 - **Clustered vs Non-Clustered Comparison**:
   | Dimension | Clustered Index | Non-Clustered (Secondary) Index |
   | :--- | :--- | :--- |
@@ -249,7 +281,8 @@ markmap:
   | **Quantity per Table** | Exactly **1** per table (usually Primary Key) | Multiple allowed (typically 1–10 per table) |
   | **Leaf Node Content** | Actual complete table row data pages | Indexed column values + pointer to clustered key |
   | **Lookup Performance** | Fast direct seek; no secondary step | Requires **Bookmark Lookup** unless query is covered |
-### SARGable Queries & Prefix Rule
+- **Covering Index (`INCLUDE`)**: Index contains all columns needed by `SELECT` + `WHERE`, enabling an **Index-Only Scan** with zero table heap fetches
+### SARGable Queries, Prefix Rule & `EXPLAIN`
 - **SARGable (Search Argument Able)**: Query conditions that can use index seeks
   - Avoid wrapping indexed columns in functions (e.g., `WHERE YEAR(date) = 2026` forces a Full Table Scan)
   - Rewrite as range:
@@ -259,8 +292,12 @@ markmap:
       AND [hl]date < '2027-01-01'[/hl]
     ```
 - **Leftmost Prefix Rule**: Composite index on `(A, B, C)` can only be used by queries filtering `A`, `(A, B)`, or `(A, B, C)`
+- **`EXPLAIN` / `EXPLAIN ANALYZE`**: Inspects query execution plan (`Seq Scan` vs `Index Scan` vs `Index-Only Scan`, join strategy: Nested Loop / Hash Join / Merge Join)
+### Partitioning vs Sharding
+- **Table Partitioning**: Splits a large table into smaller physical segments (Range, Hash, or List) **within one DB instance** for faster pruning & maintenance
+- **Horizontal Sharding**: Distributes rows across **multiple independent DB servers** using a shard key (`user_id`, `tenant_id`) to scale write throughput
 
-## 7. Transactions & ACID Properties
+## 8. Transactions, MVCC & Locking
 ### ACID Principles
 - **Atomicity**: All operations commit successfully or all rollback ("All-or-Nothing")
 - **Consistency**: Database transitions from one valid state to another, obeying all integrity constraints
@@ -278,8 +315,13 @@ markmap:
   | **Read Committed** | 🛡️ Prevented | ⚠️ Allowed | ⚠️ Allowed | PostgreSQL, Oracle, SQL Server |
   | **Repeatable Read** | 🛡️ Prevented | 🛡️ Prevented | ⚠️ Allowed | MySQL InnoDB |
   | **Serializable** | 🛡️ Prevented | 🛡️ Prevented | 🛡️ Prevented | Strict Financial Engines |
+### MVCC & Concurrency Locking
+- **MVCC (Multi-Version Concurrency Control)**: Stores row versions/snapshots so **readers never block writers** and **writers never block readers** (used in PostgreSQL & MySQL InnoDB)
+- **Pessimistic vs Optimistic Locking**:
+  - **Pessimistic (`SELECT ... FOR UPDATE`)**: Locks selected rows immediately until `COMMIT` (best under high write contention)
+  - **Optimistic (`WHERE id = ? AND version = ?`)**: Checks version at update time; retries on conflict (best for read-heavy workloads)
 
-## 8. Window Functions & CTEs
+## 9. Window Functions, CTEs & Top Interview Patterns
 ### Ranking Functions Syntax
 - **Ranking Functions Comparison**:
   | Function | Tie Handling | Post-Tie Gap | Example Sequence ($100, 100, 90, 80$) |
@@ -324,8 +366,49 @@ markmap:
   WHERE [hl]e.salary > d.avg_sal[/hl];
   ```
 - Can be **Recursive CTEs** (ideal for organizational hierarchies, trees, and graphs)
+### Running Totals & Window Frames
+- **`ROWS BETWEEN`**: Defines exact physical frame relative to current row:
+  ```sql
+  -- [KEY IDEA] ROWS BETWEEN computes an exact cumulative running total without collapsing rows:
+  SELECT dt, amount,
+    SUM(amount) OVER (
+      ORDER BY dt
+      [hl]ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW[/hl]
+    ) AS running_total
+  FROM orders;
+  ```
+### Classic Live-Coding Query Patterns
+- **Nth Highest Salary / Top-N Per Group**:
+  ```sql
+  -- [KEY IDEA] Partitioned DENSE_RANK handles ties cleanly for Top-N per department:
+  WITH Ranked AS (
+    SELECT name, dept_id, salary,
+      [hl]DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk[/hl]
+    FROM emp
+  )
+  SELECT name, dept_id, salary
+  FROM Ranked
+  WHERE rnk <= 3;
+  ```
+- **Find & Remove Duplicate Rows**:
+  ```sql
+  -- [KEY IDEA] ROW_NUMBER() identifies exact duplicate rows beyond the first occurrence:
+  WITH Dups AS (
+    SELECT id,
+      [hl]ROW_NUMBER() OVER (PARTITION BY email ORDER BY id) AS rn[/hl]
+    FROM users
+  )
+  DELETE FROM users
+  WHERE id IN (SELECT id FROM Dups WHERE rn > 1);
+  ```
 
-## 9. ⚠️ Tricky MCQ Traps & Edge Cases
+## 10. ⚠️ Tricky MCQ Traps & Edge Cases
+### 🚨 `LEFT JOIN`: `ON` vs `WHERE` Filter Trap
+- **Trap**: `SELECT * FROM emp e LEFT JOIN dept d ON e.dept_id = d.id WHERE d.loc = 'NYC';`
+- **Correct**: Silently behaves like an **`INNER JOIN`**! Unmatched rows have `d.loc = NULL`, which fails `WHERE d.loc = 'NYC'`. Put right-table filters in the `ON` clause (`AND d.loc = 'NYC'`).
+### 🚨 `GROUP BY` with `NULL`s & `HAVING` Without `GROUP BY`
+- **Trap**: "Does `GROUP BY` drop `NULL`s, and does `HAVING` require `GROUP BY`?"
+- **Correct**: `GROUP BY` groups all `NULL`s into **one shared bucket**; and `HAVING` without `GROUP BY` is valid SQL (treats the entire table as 1 group).
 ### 🚨 Three-Valued Logic of NULL Trap
 - **Trap**: `SELECT * FROM emp WHERE salary = NULL;`
 - **Correct**: Returns **0 rows**! NULL represents `UNKNOWN`; any comparison with `= NULL` evaluates to UNKNOWN. Always use `IS NULL`.
@@ -339,7 +422,7 @@ markmap:
 - **Trap**: "Can TRUNCATE be rolled back in standard MySQL?"
 - **Correct**: **NO!** `TRUNCATE` is DDL (deallocates storage pages and resets auto-increment). `DELETE` is DML (row-by-row logged).
 
-## 10. 🏆 Top 5 Must-Remember Rules
+## 11. 🏆 Top 5 Must-Remember Rules
 - **1. Remember Query Execution Order**: `FROM` $\rightarrow$ `WHERE` $\rightarrow$ `GROUP BY` $\rightarrow$ `HAVING` $\rightarrow$ `SELECT` $\rightarrow$ `ORDER BY`
 - **2. Safe Subquery Filtering**: Always favor `NOT EXISTS` over `NOT IN` to prevent NULL-induced zero-result bugs
 - **3. B+ Tree Covering Index**: Include queried columns in secondary indexes to eliminate expensive bookmark lookups
