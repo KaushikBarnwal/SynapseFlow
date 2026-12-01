@@ -23,7 +23,31 @@ markmap:
 - **16 MB Document Limit**: Hard cap per BSON document — store larger binaries via **GridFS** (chunks into 255 KB docs)
 - **\`ObjectId\` (12 Bytes)**: \`4B\` Unix timestamp + \`5B\` random process/machine value + \`3B\` incrementing counter (roughly time-sorted!)
 
-## 2. Schema Design Patterns
+## 2. CRUD, Query & Update Operators
+### Create, Update & Replace
+- **Insert**: \`insertOne(doc)\` / \`insertMany(docs, { ordered: false })\` (continues on duplicate-key error when \`ordered: false\`)
+- **Update vs Replace**:
+  - \`updateOne()\` / \`updateMany()\` mutate specified fields using atomic operators (\`$set\`, \`$inc\`, \`$unset\`)
+  - **\`replaceOne()\`**: Overwrites the entire document body while preserving \`_id\`
+- **Array Modifiers**: \`$push\` (append), **\`$addToSet\`** (append only if unique), \`$pull\` (remove matching elements)
+  \`\`\`js
+  // [KEY IDEA] Atomic operators mutate specific fields/arrays in place without replacing the document:
+  db.users.updateOne(
+    { _id: userId },
+    { [hl]$inc[/hl]: { loginCount: 1 }, [hl]$addToSet[/hl]: { roles: "editor" } }
+  );
+  \`\`\`
+### Query & Array Operators
+- **Comparison**: \`$eq\`, \`$ne\`, \`$gt\`, \`$gte\`, \`$lt\`, \`$lte\`, \`$in\`, \`$nin\`
+- **Logical**: Implicit top-level \`AND\`, \`$and\`, \`$or\`, \`$not\` (negates one operator), \`$nor\` (negates a list)
+- **Element & Array**:
+  - \`$exists\` (field presence, even if \`null\`), \`$type\` (BSON type check)
+  - \`$all\` (array contains all listed values), \`$size\` (exact array length)
+  - **\`$elemMatch\`**: Matches a **single** array element satisfying multiple conditions simultaneously
+### Collection Schema Validation
+- **\`$jsonSchema\`**: Enforces \`bsonType\`, \`required\` fields, and value constraints at write time (\`validationLevel: "strict"\`, \`validationAction: "error"\` or \`"warn"\`)
+
+## 3. Schema Design Patterns
 ### Embedding vs Referencing
 - **Embed (Denormalize)**: Best for **1-to-1** and **bounded 1-to-Few** data accessed together — gives **atomic single-document writes** and 1-read performance
 - **Reference (Normalize)**: Best for **1-to-Many / Many-to-Many** or **unbounded arrays** (prevents hitting the 16 MB doc cap and costly array-growth document reallocations)
@@ -33,7 +57,7 @@ markmap:
 - **Extended Reference Pattern**: Copies frequently read fields (e.g., \`customerName\`) into \`Orders\` to avoid \`$lookup\` joins
 - **Computed Pattern**: Pre-computes totals/counts on write instead of aggregating millions of docs on every read
 
-## 3. WiredTiger Storage Engine Internals
+## 4. WiredTiger Storage Engine Internals
 ### Document-Level Concurrency & Compression
 - **WiredTiger (Default since 3.2)**: Uses **document-level concurrency control** (optimistic MVCC-like snapshots; retries on write-write conflict), replacing legacy MMAPv1 collection-level locks
 - **Compression**: **Snappy** (default, fast) or **zstd** (higher compression ratio) for data; prefix compression for B-Tree indexes
@@ -42,7 +66,7 @@ markmap:
 - **Checkpoints**: Every **60 seconds** (or 2 GB journal), WiredTiger flushes a consistent snapshot of dirty pages to \`.wt\` files
 - **Dual Cache**: WiredTiger internal cache (\`max(50% RAM - 1 GB, 256 MB)\`) + **OS Filesystem Cache**
 
-## 4. Indexing & The ESR Rule
+## 5. Indexing & The ESR Rule
 ### MongoDB Index Types
 - **Compound Index**: Multiple fields (\`{ status: 1, createdAt: -1 }\`) — follows Leftmost Prefix Rule
 - **Multikey Index**: Automatically created when indexing an **array field** (1 index entry per array element)
@@ -60,8 +84,8 @@ markmap:
 - **\`COLLSCAN\`** (bad on large collections) vs **\`IXSCAN\`** (index seek) vs **\`PROJECTION_COVERED\`** (Covered Query: \`totalDocsExamined: 0\`!)
 - Check **\`totalDocsExamined / nReturned\`** ratio — close to \`1:1\` means selective index
 
-## 5. Aggregation Pipeline Mastery
-### Essential Stages & Optimization
+## 6. Aggregation Pipeline Mastery
+### Essential Stages & \`$group\` Accumulators
 - **Pipeline Flow**:
   \`\`\`js
   db.orders.aggregate([
@@ -72,12 +96,13 @@ markmap:
     { $limit: 10 }
   ]);
   \`\`\`
+- **\`$group\` Accumulators**: \`$sum\` (count/sum), \`$avg\`, \`$min\`, \`$max\`, \`$push\` (all values), **\`$addToSet\`** (unique values)
 - **\`$unwind\`**: Deconstructs an array field into 1 document per element (use before \`$group\` on array items)
 - **\`$lookup\`**: Left outer join to another collection (avoid on huge unindexed collections; use \`pipeline\` syntax for selective joins)
 - **\`$facet\`**: Runs multiple sub-pipelines in parallel in a single pass (e.g., paginated results + total count)
 - **100 MB Memory Limit**: Each blocking stage (\`$sort\`, \`$group\`) caps at **100 MB RAM** — pass \`{ allowDiskUse: true }\` (or fix with an ESR index)
 
-## 6. Replica Sets, Concerns & ACID Transactions
+## 7. Replica Sets, Concerns & ACID Transactions
 ### Replica Set & Raft Elections
 - **Topology**: **1 Primary** (all writes) + **Secondaries** (async pull from Primary's **Oplog**) + optional **Arbiter** (votes only, no data)
 - **Oplog (\`local.oplog.rs\`)**: Capped **idempotent** collection recording every write operation
@@ -91,7 +116,7 @@ markmap:
 - Supported across replica sets & sharded clusters via \`session.startTransaction()\` (uses WiredTiger snapshot isolation)
 - **Best Practice**: Prefer **single-document atomicity** via embedding; use multi-doc transactions only when cross-document invariants are mandatory (e.g., bank transfers)
 
-## 7. Sharding & Horizontal Scaling
+## 8. Sharding & Horizontal Scaling
 ### Sharded Cluster Architecture
 - **\`mongos\`**: Stateless query router (routes targeted queries to 1 shard, or **Scatter-Gather** to all shards if shard key is missing)
 - **Config Servers (CSRS)**: Replica set storing cluster chunk metadata (\`[minKey, maxKey)\` $\\rightarrow$ Shard mapping)
@@ -104,7 +129,13 @@ markmap:
   | **Hashed Sharding** (\`{ userId: "hashed" }\`) | Even write distribution across all shards | Range queries trigger **Scatter-Gather** across all shards |
 - **Good Shard Key**: High **cardinality**, low **frequency** (prevents un-splittable **Jumbo Chunks**), and included in frequent queries
 
-## 8. ⚠️ Tricky MongoDB Traps & Edge Cases
+## 9. ⚠️ Tricky MongoDB Traps & Edge Cases
+### 🚨 Missing Field vs Explicit \`null\` Trap
+- **Trap**: \`db.users.find({ phone: null })\`
+- **Correct**: Matches **BOTH** docs where \`phone: null\` AND docs where \`phone\` does not exist! Use \`{ phone: { $type: "null" } }\` (or \`$and: [{ phone: null }, { phone: { $exists: true } }]\`) for explicit \`null\` only.
+### 🚨 \`$elemMatch\` Array Matching Trap
+- **Trap**: \`db.students.find({ scores: { $gte: 70, $lt: 80 } })\` on \`scores: [60, 90]\`
+- **Correct**: **Matches!** Without \`$elemMatch\`, \`60 < 80\` and \`90 >= 70\` satisfy the conditions across *different* elements. Wrap in \`{ scores: { $elemMatch: { $gte: 70, $lt: 80 } } }\` to enforce on one element.
 ### 🚨 Parallel Arrays Multikey Trap
 - **Trap**: \`db.users.createIndex({ tags: 1, roles: 1 })\` when both \`tags\` and \`roles\` are arrays
 - **Correct**: **Fails!** MongoDB forbids compound multikey indexes on **two array fields** (\`cannot index parallel arrays\`) to avoid Cartesian index explosion.
@@ -115,7 +146,7 @@ markmap:
 - **Trap**: \`db.posts.find().sort({ _id: -1 }).skip(500000).limit(20)\`
 - **Correct**: Scans and discards \`500,020\` index/doc entries! Use **Range/Seek pagination** (\`find({ _id: { $lt: lastId } }).sort({ _id: -1 }).limit(20)\`).
 
-## 9. 🏆 Top 5 Must-Remember Rules
+## 10. 🏆 Top 5 Must-Remember Rules
 - **1. Embed Bounded, Reference Unbounded**: Never let arrays grow without bound toward the **16 MB** BSON limit
 - **2. Follow ESR for Compound Indexes**: **E**quality $\\rightarrow$ **S**ort $\\rightarrow$ **R**ange keeps queries fast and under the 100 MB sort cap
 - **3. Use \`w: "majority"\` + \`readConcern: "majority"\`**: Prevents dirty reads and write rollbacks during Replica Set failovers

@@ -127,11 +127,23 @@ window.SYNAPSE_REGISTRY = [
         </svg>`
       },
       {
-        id: 'postgres',
+        id: 'mongodb',
         key: 'D',
+        name: 'MongoDB & NoSQL',
+        desc: 'BSON, Aggregations & Shards',
+        tooltip: 'MongoDB: BSON, Aggregations & Sharding (Press 2 then D)',
+        hudLabel: 'MongoDB & NoSQL Internals Roadmap',
+        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2s-6 6-6 11c0 3.3 2.7 6 6 6s6-2.7 6-6c0-5-6-11-6-11z" stroke="#22c55e" fill="rgba(34,197,94,0.15)"/>
+          <path d="M12 2v17" stroke="#4ade80"/>
+        </svg>`
+      },
+      {
+        id: 'postgres',
+        key: 'E',
         name: 'PostgreSQL Engine',
         desc: 'MVCC, WAL, VACUUM & GIN',
-        tooltip: 'PostgreSQL: MVCC, WAL, VACUUM & GIN (Press 2 then D)',
+        tooltip: 'PostgreSQL: MVCC, WAL, VACUUM & GIN (Press 2 then E)',
         hudLabel: 'PostgreSQL Engine Internals Roadmap',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2C6.5 2 2 6.5 2 12c0 3.5 1.8 6.6 4.5 8.4V17c0-2.2 1.8-4 4-4h3c2.2 0 4 1.8 4 4v3.4c2.7-1.8 4.5-4.9 4.5-8.4 0-5.5-4.5-10-10-10z" stroke="#38bdf8"/>
@@ -141,27 +153,15 @@ window.SYNAPSE_REGISTRY = [
       },
       {
         id: 'mysql',
-        key: 'E',
+        key: 'F',
         name: 'MySQL & InnoDB',
         desc: 'Locking, Binlogs & Indexing',
-        tooltip: 'MySQL: Locking, Binlogs & B+ Trees (Press 2 then E)',
+        tooltip: 'MySQL: Locking, Binlogs & B+ Trees (Press 2 then F)',
         hudLabel: 'MySQL & InnoDB Internals Roadmap',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 13c3-3 7-4 10-2 2 1 3 4 5 4 1 0 2-1 3-2" stroke="#f59e0b"/>
           <path d="M13 11c1-2 3-3 5-3 2 0 3 1 3 3" stroke="#ea580c"/>
           <circle cx="7" cy="12" r="1" fill="#f59e0b"/>
-        </svg>`
-      },
-      {
-        id: 'mongodb',
-        key: 'F',
-        name: 'MongoDB & NoSQL',
-        desc: 'BSON, Aggregations & Shards',
-        tooltip: 'MongoDB: BSON, Aggregations & Sharding (Press 2 then F)',
-        hudLabel: 'MongoDB & NoSQL Internals Roadmap',
-        icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2s-6 6-6 11c0 3.3 2.7 6 6 6s6-2.7 6-6c0-5-6-11-6-11z" stroke="#22c55e" fill="rgba(34,197,94,0.15)"/>
-          <path d="M12 2v17" stroke="#4ade80"/>
         </svg>`
       }
     ]
