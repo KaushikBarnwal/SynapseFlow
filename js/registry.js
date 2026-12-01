@@ -131,10 +131,8 @@ window.SYNAPSE_REGISTRY = [
         key: 'D',
         name: 'PostgreSQL Engine',
         desc: 'MVCC, WAL, VACUUM & GIN',
-        tooltip: 'PostgreSQL: MVCC, WAL, VACUUM & GIN (Coming Soon)',
-        soon: true,
-        soonShort: 'Postgres',
-        soonMessage: 'PostgreSQL Engine module is coming soon!',
+        tooltip: 'PostgreSQL: MVCC, WAL, VACUUM & GIN (Press 2 then D)',
+        hudLabel: 'PostgreSQL Engine Internals Roadmap',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2C6.5 2 2 6.5 2 12c0 3.5 1.8 6.6 4.5 8.4V17c0-2.2 1.8-4 4-4h3c2.2 0 4 1.8 4 4v3.4c2.7-1.8 4.5-4.9 4.5-8.4 0-5.5-4.5-10-10-10z" stroke="#38bdf8"/>
           <circle cx="9" cy="9" r="1.5" fill="#38bdf8"/>
