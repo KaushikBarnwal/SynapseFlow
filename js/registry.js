@@ -146,10 +146,8 @@ window.SYNAPSE_REGISTRY = [
         key: 'E',
         name: 'MySQL & InnoDB',
         desc: 'Locking, Binlogs & Indexing',
-        tooltip: 'MySQL: Locking, Binlogs & B+ Trees (Coming Soon)',
-        soon: true,
-        soonShort: 'MySQL',
-        soonMessage: 'MySQL & InnoDB module is coming soon!',
+        tooltip: 'MySQL: Locking, Binlogs & B+ Trees (Press 2 then E)',
+        hudLabel: 'MySQL & InnoDB Internals Roadmap',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 13c3-3 7-4 10-2 2 1 3 4 5 4 1 0 2-1 3-2" stroke="#f59e0b"/>
           <path d="M13 11c1-2 3-3 5-3 2 0 3 1 3 3" stroke="#ea580c"/>

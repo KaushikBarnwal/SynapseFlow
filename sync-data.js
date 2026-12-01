@@ -17,6 +17,7 @@ const subjectMap = {
   'os-prep.md': 'os',
   'networking-prep.md': 'networking',
   'sql-prep.md': 'sql',
+  'mysql-prep.md': 'mysql',
   'dsa-prep.md': 'dsa',
   'dsa-code-python-prep.md': 'dsa-code-python',
   'dsa-code-cpp-prep.md': 'dsa-code-cpp',
